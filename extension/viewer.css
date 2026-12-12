@@ -31,15 +31,25 @@ input, button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1
 input { flex: 1; min-width: 0; }
 button { cursor: pointer; font-weight: 600; color: white; background: #11604c; border-color: transparent; }
 button:hover { background: #0c4839; }
-#reload { background: white; color: #19594a; border-color: #ccd6d1; padding: 6px 12px; font-size: 14px; }
-#reload:hover { background: #eff5f0; }
+#tools button, [value=cancel] { background: white; color: #19594a; border-color: #ccd6d1; padding: 6px 12px; font-size: 14px; }
+#tools button:hover, [value=cancel]:hover { background: #eff5f0; }
+button:disabled { opacity: .55; cursor: wait; }
+dialog { width: min(460px, 94vw); border: none; border-radius: 14px; padding: 24px; color: inherit; }
+dialog::backdrop { background: #10291d66; }
+dialog form, dialog h2 { margin: 0; width: auto; }
+dialog input { width: 100%; margin-top: 6px; }
+.buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+#notice { padding: 10px 3vw; background: #fff1d9; color: #64410c; font-size: 14px; overflow: auto; max-height: 25vh; overflow-wrap: anywhere; }
+summary { cursor: pointer; }
 :focus-visible { outline: 3px solid #337bca; outline-offset: 2px; }
 #error { color: #a62c19; font-size: 14px; margin: 0 0 16px; }
 #error:empty { display: none; }
 iframe { flex: 1; width: 100%; min-height: 0; border: none; background: white; }
 @media (max-width: 590px) {
-  #tools span, header:has(#filename:not(:empty)) a span { display: none; }
-  header { gap: 10px; }
+  header:has(#filename:not(:empty)) a span { display: none; }
+  header { gap: 10px; flex-wrap: wrap; }
+  #filename { max-width: calc(100% - 48px); }
+  #tools { gap: 6px; flex-wrap: wrap; }
   #filename:not(:empty) { padding-left: 10px; }
   .entry { flex-direction: column; align-items: stretch; }
 }

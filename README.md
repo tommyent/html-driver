@@ -1,8 +1,8 @@
 # HTML Driver
 
-Select an HTML file in Google Drive and click **HTML Driver** to preview it in a new tab.
+Select an HTML file inside its Google Drive folder and click **HTML Driver**. For a direct file link, choose **Folder** in the preview and paste the containing folder’s link.
 
 - **Chrome** — Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select [extension/](extension/).
 - **Firefox** — Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select [extension/manifest.json](extension/manifest.json). Reload it after restarting Firefox.
 
-Previews can contact HTTPS hosts for images, stylesheets and fonts. Scripts and form submissions are blocked.
+Images, stylesheets and fonts can come from the folder, its subfolders or HTTPS. **Run scripts…** lets trusted pages run inline and folder scripts in isolation with online resources blocked. Refresh turns scripts off. Forms cannot submit.

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { driveFile, download, attachmentName } from "./extension/drive.js";
+import { driveFile, driveFolder, folderReader, download, attachmentName } from "./extension/drive.js";
+import { relativePath } from "./extension/assets.js";
 
 const source = name => readFileSync(new URL("./extension/" + name, import.meta.url), "utf8");
 const manifest = JSON.parse(source("manifest.json"));
@@ -20,6 +21,8 @@ test("both browsers open the selected Drive file from the toolbar", async () => 
       await import("./extension/" + entry + "?" + namespace);
       await click({ id: 1, url: "https://drive.google.com/drive/u/2/my-drive" });
       assert.equal(opened, "https://example.org/viewer.html#id=file_2&authuser=2");
+      await click({ id: 1, url: "https://drive.google.com/drive/u/2/folders/demo?resourcekey=key" });
+      assert.equal(opened, "https://example.org/viewer.html#id=file_2&authuser=2&folder=demo&folderkey=key");
     } finally {
       delete globalThis[namespace];
     }
@@ -36,6 +39,50 @@ test("both preview policies allow HTTPS only for images, styles and fonts", () =
     assert.match(policy, /form-action 'none'(;|$)/);
   }
   assert.match(source("viewer.html"), /<iframe\b[^>]* sandbox=""/);
+  const runner = manifest.content_security_policy.sandbox;
+  assert.match(runner, /^sandbox allow-scripts; default-src 'none';/);
+  assert.doesNotMatch(runner, /allow-same-origin|allow-forms|allow-popups|https?:/);
+  assert.deepEqual(manifest.sandbox.pages, ["runner.html"]);
+});
+
+test("asset paths stay inside the selected folder, including CSS paths", () => {
+  assert.deepEqual(relativePath("./icons/map%20pin.svg?v=3#pin"), ["icons", "map pin.svg"]);
+  assert.deepEqual(relativePath("../fonts/title.woff2", ["styles"]), ["fonts", "title.woff2"]);
+  for (const url of ["https://example.org/x.png", "//example.org", "data:image/png;base64,AAAA", "#shape"]) {
+    assert.equal(relativePath(url), undefined);
+  }
+  for (const url of ["../x.png", "css/%2e%2e/../x", "foo%2fbar", "..%5cfoo", "%00"]) {
+    assert.throws(() => relativePath(url));
+  }
+  assert.equal(driveFolder("https://drive.google.com.example.org/drive/folders/demo"), undefined);
+});
+
+test("resolve by parent and name, reject ambiguous paths and cache each download", async t => {
+  const root = "https://drive.google.com/drive/folders/";
+  const page = rows => new Response("window['_DRIVE_ivd'] = '" +
+    JSON.stringify([rows]).replaceAll('"', '\\x22') + "';");
+  const requests = t.mock.method(globalThis, "fetch", async url => {
+    if (url.href === root + "demo?authuser=1&resourcekey=key") return page([
+      ["file", ["demo"], "index.html", "text/html"],
+      ["dir", ["demo"], "assets", "application/vnd.google-apps.folder"],
+      ["x", ["demo"], "same.png", "image/png"], ["y", ["demo"], "same.png", "image/png"],
+      ["wrong", ["other"], "private.png", "image/png"]
+    ]);
+    if (url.href === root + "dir?authuser=1") return page([["img", ["dir"], "a.png", "image/png"]]);
+    assert.equal(url.href, "https://drive.usercontent.google.com/download?id=img&authuser=1&export=download");
+    return new Response("image", { headers: { "Content-Disposition": 'attachment; filename="a.png"' } });
+  });
+  const params = new URLSearchParams("id=file&folder=demo&folderkey=key&authuser=1");
+  const read = folderReader(params);
+  await assert.rejects(read(["same.png"]), /duplicate/);
+  await assert.rejects(read(["private.png"]), /Missing/);
+  const path = ["assets", "a.png"];
+  const [one, two] = await Promise.all([read(path), read(path)]);
+  assert.equal(await one.text(), "image");
+  assert.equal(two, one);
+  assert.equal(requests.mock.callCount(), 3);
+  params.set("id", "elsewhere");
+  await assert.rejects(folderReader(params)(path), /HTML file missing/);
 });
 
 test("Drive links and selected rows retain the account and file-specific resource key", () => {

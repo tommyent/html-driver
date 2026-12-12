@@ -1,4 +1,4 @@
-import { driveFile } from "./drive.js";
+import { driveFile, driveFolder } from "./drive.js";
 
 const api = globalThis.browser ?? chrome;
 
@@ -19,6 +19,7 @@ async function preview(tab) {
         target: { tabId: tab.id }, func: selectedFile
       });
       file = driveFile(tab.url, selection.result);
+      if (file) driveFolder(tab.url)?.forEach((value, key) => file.set(key, value));
     } catch {
       // The link form also works if the tab closes or injection is unavailable.
     }

@@ -19,7 +19,8 @@
     </a>
     <bdi id="filename"></bdi>
     <div id="tools" hidden>
-      <span>Static preview</span>
+      <button type="button" id="folder">Folder</button>
+      <button type="button" id="scripts">Run scripts…</button>
       <button type="button" id="reload" title="Refresh from Drive">Refresh</button>
     </div>
   </header>
@@ -33,10 +34,27 @@
         <button>Preview</button>
       </div>
       <p id="error" role="alert"></p>
-      <small>Previews can load images, stylesheets and fonts over HTTPS. Scripts and form submissions are blocked.</small>
+      <small>Previews can load images, stylesheets and fonts over HTTPS. Scripts are off by default. Forms cannot submit.</small>
     </form>
     <p id="status" role="status">Opening file from Drive…</p>
   </main>
+  <details id="notice" hidden><summary></summary><ul></ul></details>
+  <dialog id="folder-dialog">
+    <form method="dialog">
+      <h2>Load files from Drive</h2>
+      <p>Paste the link to the folder containing this HTML file. HTML Driver reads referenced assets in that folder and its subfolders.</p>
+      <label for="folder-link">Drive folder link</label>
+      <input id="folder-link" type="url" required autocomplete="off" placeholder="https://drive.google.com/drive/folders/…">
+      <div class="buttons"><button value="cancel" type="button">Cancel</button><button value="load">Load folder</button></div>
+    </form>
+  </dialog>
+  <dialog id="trust">
+    <form method="dialog">
+      <h2>Run JavaScript in this preview?</h2>
+      <p>Only continue if you trust the HTML and its folder. Scripts can read the page and embedded files. Online images, styles and fonts will be disabled until you return to static preview.</p>
+      <div class="buttons"><button value="cancel" autofocus>Cancel</button><button value="run">Run once</button></div>
+    </form>
+  </dialog>
   <iframe sandbox="" referrerpolicy="no-referrer" title="HTML file preview" hidden></iframe>
 </body>
 </html>

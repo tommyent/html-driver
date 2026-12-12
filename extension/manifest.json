@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
   "name": "HTML Driver",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "icons": { "16": "16.png", "32": "32.png", "48": "48.png", "128": "128.png" },
   "description": "Preview a selected HTML file from Google Drive in a separate, sandboxed tab.",
   "action": { "default_title": "Preview HTML from Google Drive" },
   "background": { "service_worker": "action.js", "scripts": ["action.js"], "type": "module" },
   "permissions": ["activeTab", "scripting"],
-  "host_permissions": ["https://drive.usercontent.google.com/*"],
+  "host_permissions": ["https://drive.usercontent.google.com/*", "https://drive.google.com/*"],
+  "sandbox": { "pages": ["runner.html"] },
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https:; img-src data: 'self' https:; font-src data: https:; media-src data:; connect-src https://drive.usercontent.google.com; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' data: https:; img-src data: 'self' https:; font-src data: https:; media-src data:; connect-src https://drive.usercontent.google.com https://drive.google.com; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'",
+    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; img-src data:; font-src data:; media-src data:; base-uri 'none'; form-action 'none'"
   }
 }
