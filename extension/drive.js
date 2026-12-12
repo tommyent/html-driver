@@ -59,16 +59,42 @@ async function readBody(response, budget) {
   return new Blob(chunks);
 }
 
-async function attachment(params, budget, expectedName) {
-  const url = new URL("https://drive.usercontent.google.com/download");
+const downloadEndpoint = "https://drive.usercontent.google.com/download";
+
+function warningFields(html, id) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const form = doc.querySelector("form#download-form");
+  if (doc.title !== "Google Drive - Virus scan warning" ||
+      doc.querySelector(".uc-warning-caption")?.textContent.trim() !== "Google Drive can't scan this file for viruses." ||
+      form?.getAttribute("action") !== downloadEndpoint || form.method !== "get") return;
+  const fields = new FormData(form);
+  if (fields.get("id") !== id || fields.get("export") !== "download" ||
+      !fields.get("confirm") || !fields.get("uuid")) return;
+  return fields;
+}
+
+async function attachment(params, budget, expectedName, approval) {
+  const url = new URL(downloadEndpoint);
   for (const key of ["id", "authuser", "resourcekey"]) {
     if (params.has(key)) url.searchParams.set(key, params.get(key));
   }
   url.searchParams.set("export", "download");
+  if (approval) {
+    for (const key of ["confirm", "uuid", "at"]) {
+      if (approval.has(key)) url.searchParams.set(key, approval.get(key));
+    }
+  }
   const response = await fetch(url, {
     credentials: "include", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000)
   });
   const name = attachmentName(response.headers.get("Content-Disposition") ?? "");
+  if (!approval && response.ok && !name && /\.m?js$/i.test(expectedName) &&
+      /^text\/html\b/i.test(response.headers.get("Content-Type"))) {
+    const body = await readBody(response, budget);
+    const fields = body.size <= 65536 && warningFields(await body.text(), params.get("id"));
+    if (fields) return { confirm: () => attachment(params, budget, expectedName, fields) };
+    throw new Error("Drive didn’t return a script.");
+  }
   if (!response.ok || !name) {
     await response.body?.cancel();
     throw new Error("Drive didn’t return a file. Check that you can download it in this browser profile.");
@@ -143,9 +169,15 @@ export function folderReader(params) {
         if (files.size >= 64) throw new Error("Too many assets.");
         const query = new URLSearchParams({ id });
         if (account) query.set("authuser", account);
-        files.set(id, attachment(query, budget, part).then(result => result.blob));
+        files.set(id, attachment(query, budget, part));
       }
-      return files.get(id);
+      const request = files.get(id);
+      const result = await request;
+      if (!result.confirm) return result.blob;
+      return { confirm() {
+        if (files.get(id) === request) files.set(id, result.confirm());
+        return files.get(id);
+      } };
     }
   };
 }

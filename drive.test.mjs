@@ -85,6 +85,49 @@ test("resolve by parent and name, reject ambiguous paths and cache each download
   await assert.rejects(folderReader(params)(path), /HTML file missing/);
 });
 
+test("a Drive warning requires approval for the exact script and never retries automatically", async t => {
+  const endpoint = "https://drive.usercontent.google.com/download";
+  const rows = [["page", ["root"], "index.html"], ["js", ["root"], "demo.js"]];
+  const page = "window['_DRIVE_ivd'] = '" + JSON.stringify([rows]).replaceAll('"', '\\x22') + "';";
+  const fields = { id: "js", export: "download", confirm: "yes", uuid: "one", at: "test", extra: "ignored" };
+  const form = { method: "get", getAttribute: () => endpoint };
+  const doc = {
+    title: "Google Drive - Virus scan warning",
+    querySelector: selector => selector === "form#download-form" ? form :
+      { textContent: "Google Drive can't scan this file for viruses." }
+  };
+  const original = globalThis.FormData;
+  globalThis.DOMParser = class { parseFromString() { return doc; } };
+  globalThis.FormData = class extends URLSearchParams { constructor() { super(fields); } };
+  t.after(() => { delete globalThis.DOMParser; globalThis.FormData = original; });
+  let retries = 0;
+  const read = () => folderReader(new URLSearchParams("id=page&folder=root&authuser=2"))(["demo.js"]);
+  const fetch = t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.hostname === "drive.google.com") return new Response(page);
+    assert.equal(options.redirect, "error");
+    if (url.searchParams.has("confirm")) {
+      retries++;
+      assert.equal(url.href, endpoint + "?id=js&authuser=2&export=download&confirm=yes&uuid=one&at=test");
+      if (retries === 1) return new Response("demo", { headers: { "Content-Disposition": "attachment; filename=demo.js" } });
+    }
+    return new Response("warning", { headers: { "Content-Type": "text/html; charset=UTF-8" } });
+  });
+  const warning = await read();
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(retries, 0);
+  const [first, second] = await Promise.all([warning.confirm(), warning.confirm()]);
+  assert.equal(first, second);
+  assert.equal(await first.blob.text(), "demo");
+  assert.equal(retries, 1);
+  await assert.rejects((await read()).confirm(), /didn’t return a file/);
+  fields.id = "other";
+  await assert.rejects(read(), /didn’t return a script/);
+  fields.id = "js";
+  form.getAttribute = () => "https://example.org/download";
+  await assert.rejects(read(), /didn’t return a script/);
+  assert.equal(retries, 2);
+});
+
 test("Drive links and selected rows retain the account and file-specific resource key", () => {
   const root = "https://drive.google.com";
   assert.equal(String(driveFile(root + "/file/u/1/d/a_B-c/view?resourcekey=0-xyz&usp=sharing")),

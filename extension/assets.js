@@ -32,8 +32,10 @@ function dataURL(blob, type) {
   });
 }
 
-export async function prepare(html, read, scripts) {
+export async function prepare(html, read, scripts, approve) {
   const missing = new Set();
+  const warnings = new Map();
+  const deferred = [];
   let references = 0;
   let remaining = 64 * 1024 * 1024;
 
@@ -50,6 +52,10 @@ export async function prepare(html, read, scripts) {
       const key = path.join("/");
       if (imports.includes(key) || imports.length > 6) throw new Error();
       let blob = await read(path);
+      if (kind === "script" && blob.confirm) {
+        warnings.set(key, blob.confirm);
+        return;
+      }
       if (kind === "style") {
         const text = await css(await blob.text(), path.slice(0, -1), [...imports, key]);
         blob = new Blob([text]);
@@ -84,7 +90,10 @@ export async function prepare(html, read, scripts) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   for (const node of doc.querySelectorAll("style,[style],link[href],img,source,script[src],image[href],video[poster]")) {
     const rewrite = async (key, type) => {
-      if (node.hasAttribute(key)) node.setAttribute(key, await resolve(node.getAttribute(key), type));
+      if (!node.hasAttribute(key)) return;
+      const value = await resolve(node.getAttribute(key), type);
+      if (value === undefined) deferred.push(node);
+      else node.setAttribute(key, value);
     };
     if (node.hasAttribute("style")) node.setAttribute("style", await css(node.getAttribute("style")));
     switch (node.localName) {
@@ -103,6 +112,15 @@ export async function prepare(html, read, scripts) {
           }
           if (candidates.length) node.setAttribute("srcset", candidates.join(", "));
         }
+    }
+  }
+  if (warnings.size) {
+    if (!await approve([...warnings.keys()])) return null;
+    for (const confirm of warnings.values()) await confirm();
+    for (const node of deferred) {
+      const src = await resolve(node.getAttribute("src"), "script");
+      if (!src?.startsWith("data:text/javascript")) throw new Error("Script unavailable.");
+      node.setAttribute("src", src);
     }
   }
   return { html: doc.documentElement.outerHTML, missing: [...missing] };

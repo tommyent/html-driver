@@ -52,21 +52,36 @@ folderDialog.querySelector("form").onsubmit = event => {
   navigate(file);
 };
 
-scripts.onclick = () => {
-  if (scripts.getAttribute("aria-pressed") === "true") location.reload();
-  else trust.showModal();
-};
-trust.onclose = async () => {
-  if (trust.returnValue !== "run") return;
+function ask(dialog) {
+  dialog.returnValue = "";
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.onclose = () => resolve(dialog.returnValue === "run");
+  });
+}
+
+scripts.onclick = async () => {
+  if (scripts.getAttribute("aria-pressed") === "true") return location.reload();
+  if (!await ask(trust)) return;
   try {
     await render(true);
   } catch {
-    scripts.disabled = false;
-    scripts.textContent = "Run scripts…";
     notice.hidden = false;
     notice.querySelector("summary").textContent = "Couldn’t start scripts. Refresh the preview and try again.";
+  } finally {
+    scripts.disabled = false;
+    if (scripts.getAttribute("aria-pressed") === "false") scripts.textContent = "Run scripts…";
+    scripts.focus();
   }
 };
+
+function showPaths(container, paths) {
+  container.querySelector("ul").replaceChildren(...paths.map(path => {
+    const item = document.createElement("li");
+    item.textContent = path;
+    return item;
+  }));
+}
 
 function report(missing) {
   notice.hidden = !missing.length;
@@ -74,17 +89,19 @@ function report(missing) {
   notice.querySelector("summary").textContent = read
     ? "Some files couldn’t be loaded. Check the folder link, filenames and download access."
     : "This page uses relative paths. Choose Folder to link its Drive folder.";
-  notice.querySelector("ul").replaceChildren(...missing.map(path => {
-    const item = document.createElement("li");
-    item.textContent = path;
-    return item;
-  }));
+  showPaths(notice, missing);
 }
 
 async function render(interactive) {
   scripts.disabled = true;
   scripts.textContent = "Loading…";
-  const { html, missing } = await prepare(source, read, interactive);
+  const preview = await prepare(source, read, interactive, paths => {
+    const warning = $("#scan-warning");
+    showPaths(warning, paths);
+    return ask(warning);
+  });
+  if (!preview) return;
+  const { html, missing } = preview;
   report(missing);
   if (interactive) {
     const runner = frame.cloneNode(false);

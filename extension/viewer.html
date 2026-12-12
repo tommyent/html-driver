@@ -55,6 +55,15 @@
       <div class="buttons"><button value="cancel" autofocus>Cancel</button><button value="run">Run once</button></div>
     </form>
   </dialog>
+  <dialog id="scan-warning" aria-labelledby="scan-title" aria-describedby="scan-risk">
+    <form method="dialog">
+      <h2 id="scan-title">Drive couldn’t scan these scripts</h2>
+      <p id="scan-risk">Google Drive warns that these files are executable and may harm your computer. Only continue if you trust every file listed.</p>
+      <ul></ul>
+      <p>Download and run these scripts for this preview only?</p>
+      <div class="buttons"><button value="cancel" autofocus>Cancel</button><button value="run">Download and run once</button></div>
+    </form>
+  </dialog>
   <iframe sandbox="" referrerpolicy="no-referrer" title="HTML file preview" hidden></iframe>
 </body>
 </html>

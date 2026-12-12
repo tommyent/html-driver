@@ -38,7 +38,9 @@ dialog { width: min(460px, 94vw); border: none; border-radius: 14px; padding: 24
 dialog::backdrop { background: #10291d66; }
 dialog form, dialog h2 { margin: 0; width: auto; }
 dialog input { width: 100%; margin-top: 6px; }
-.buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+#scan-warning ul { padding: 12px 16px 12px 32px; background: #fff1d9; color: #64410c; border-radius: 8px; font: 14px/1.6 monospace; overflow-wrap: anywhere; }
+#scan-warning li { unicode-bidi: isolate; white-space: pre-wrap; }
 #notice { padding: 10px 3vw; background: #fff1d9; color: #64410c; font-size: 14px; overflow: auto; max-height: 25vh; overflow-wrap: anywhere; }
 summary { cursor: pointer; }
 :focus-visible { outline: 3px solid #337bca; outline-offset: 2px; }
