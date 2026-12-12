@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HTML Driver</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script type="module" src="viewer.js"></script>
+</head>
+<body>
+  <header>
+    <a href="viewer.html" title="Preview another file">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#11604c"/>
+        <path d="m11 11-5 5 5 5m10-10 5 5-5 5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="m18 8-4 16" stroke="#b1eb93" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span>HTML Driver</span>
+    </a>
+    <bdi id="filename"></bdi>
+    <div id="tools" hidden>
+      <span>Static preview</span>
+      <button type="button" id="reload" title="Refresh from Drive">Refresh</button>
+    </div>
+  </header>
+  <main>
+    <form hidden>
+      <h1>Preview HTML from Drive</h1>
+      <p>Select one HTML file in Google Drive and click HTML Driver, or paste the file link below.</p>
+      <label for="link">Google Drive file link</label>
+      <div class="entry">
+        <input id="link" type="url" required placeholder="https://drive.google.com/file/d/…" autocomplete="off" spellcheck="false">
+        <button>Preview</button>
+      </div>
+      <p id="error" role="alert"></p>
+      <small>Previews can load images, stylesheets and fonts over HTTPS. Scripts and form submissions are blocked.</small>
+    </form>
+    <p id="status" role="status">Opening file from Drive…</p>
+  </main>
+  <iframe sandbox="" referrerpolicy="no-referrer" title="HTML file preview" hidden></iframe>
+</body>
+</html>

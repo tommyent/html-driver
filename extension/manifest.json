@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "HTML Driver",
+  "version": "1.1.0",
+  "icons": { "16": "16.png", "32": "32.png", "48": "48.png", "128": "128.png" },
+  "description": "Preview a selected HTML file from Google Drive in a separate, sandboxed tab.",
+  "action": { "default_title": "Preview HTML from Google Drive" },
+  "background": { "service_worker": "action.js", "scripts": ["action.js"], "type": "module" },
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["https://drive.usercontent.google.com/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https:; img-src data: 'self' https:; font-src data: https:; media-src data:; connect-src https://drive.usercontent.google.com; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+  }
+}
