@@ -89,6 +89,9 @@ export async function prepare(html, read, scripts, approve) {
 
   const doc = new DOMParser().parseFromString(html, "text/html");
   for (const base of doc.querySelectorAll("base")) base.remove();
+  const base = doc.createElement("base");
+  base.setAttribute("href", "about:srcdoc");
+  doc.head.prepend(base);
   for (const node of doc.querySelectorAll("style,[style],link[href],img,source,script[src],image[href],video[poster]")) {
     const rewrite = async (key, type) => {
       if (!node.hasAttribute(key)) return;

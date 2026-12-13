@@ -51,23 +51,29 @@ test("both preview modes anchor fragment links to about:srcdoc and strip documen
   for (const policy of [manifest.content_security_policy.extension_pages, manifest.content_security_policy.sandbox, preview]) {
     assert.match(policy, /(?:^|;\s*)base-uri about:(?:;|$)/);
   }
-  assert.match(viewer, /postMessage\([^)]*<base href="about:srcdoc">/);
-  assert.match(viewer, /frame\.srcdoc\s*=\s*`[^`]*<base href="about:srcdoc">`/);
+  assert.match(viewer, /postMessage\("<!doctype html>" \+ html, "\*"\)/);
 
   const removed = [];
+  const prepended = [];
   const baseNodes = [{ remove() { removed.push("base-1"); } }, { remove() { removed.push("base-2"); } }];
   globalThis.DOMParser = class {
     parseFromString() {
       return {
+        head: { prepend: node => prepended.push(node) },
+        createElement: tag => {
+          const attrs = {};
+          return { tag, attrs, setAttribute: (k, v) => { attrs[k] = v; } };
+        },
         querySelectorAll: selector => selector === "base" ? baseNodes : [],
-        documentElement: { outerHTML: "<html><head></head><body></body></html>" }
+        documentElement: { outerHTML: '<html><head data-preview-config="present"><base href="about:srcdoc"></head><body></body></html>' }
       };
     }
   };
   t.after(() => { delete globalThis.DOMParser; });
-  const result = await prepare('<html><head><base href="https://example.org/"></head><body></body></html>');
+  const result = await prepare('<html><head data-preview-config="present"><base href="https://example.org/"></head><body></body></html>');
   assert.deepEqual(removed, ["base-1", "base-2"]);
-  assert.equal(result.html, "<html><head></head><body></body></html>");
+  assert.deepEqual(prepended.map(({ tag, attrs }) => ({ tag, attrs })), [{ tag: "base", attrs: { href: "about:srcdoc" } }]);
+  assert.equal(result.html, '<html><head data-preview-config="present"><base href="about:srcdoc"></head><body></body></html>');
 });
 
 test("asset paths stay inside the selected folder, including CSS paths", () => {
