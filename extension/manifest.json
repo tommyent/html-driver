@@ -10,7 +10,7 @@
   "host_permissions": ["https://drive.usercontent.google.com/*", "https://drive.google.com/*"],
   "sandbox": { "pages": ["runner.html"] },
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' data: https:; img-src data: 'self' https:; font-src data: https:; media-src data:; connect-src https://drive.usercontent.google.com https://drive.google.com; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'",
-    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; img-src data:; font-src data:; media-src data:; base-uri 'none'; form-action 'none'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' data: https:; img-src data: 'self' https:; font-src data: https:; media-src data:; connect-src https://drive.usercontent.google.com https://drive.google.com; frame-src 'self'; base-uri about:; form-action 'none'; object-src 'none'",
+    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; img-src data:; font-src data:; media-src data:; base-uri about:; form-action 'none'"
   }
 }

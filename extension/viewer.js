@@ -112,7 +112,7 @@ async function render(interactive) {
       if (event.source !== runner.contentWindow || event.data !== "ready") return;
       window.removeEventListener("message", ready);
       clearTimeout(timeout);
-      runner.contentWindow.postMessage("<!doctype html>" + html, "*");
+      runner.contentWindow.postMessage('<!doctype html><base href="about:srcdoc">' + html, "*");
     };
     const timeout = setTimeout(() => {
       window.removeEventListener("message", ready);
@@ -123,7 +123,7 @@ async function render(interactive) {
     frame.replaceWith(runner);
     frame = runner;
   } else {
-    frame.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' data: https:; img-src data: https:; font-src data: https:; media-src data:; base-uri 'none'; form-action 'none'">` + html;
+    frame.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' data: https:; img-src data: https:; font-src data: https:; media-src data:; base-uri about:; form-action 'none'"><base href="about:srcdoc">` + html;
   }
   scripts.disabled = false;
   scripts.textContent = interactive ? "Stop scripts" : "Run scripts…";

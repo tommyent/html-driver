@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { driveFile, driveFolder, folderReader, download, attachmentName } from "./extension/drive.js";
-import { relativePath } from "./extension/assets.js";
+import { relativePath, prepare } from "./extension/assets.js";
 
 const source = name => readFileSync(new URL("./extension/" + name, import.meta.url), "utf8");
 const manifest = JSON.parse(source("manifest.json"));
@@ -43,6 +43,31 @@ test("both preview policies allow HTTPS only for images, styles and fonts", () =
   assert.match(runner, /^sandbox allow-scripts; default-src 'none';/);
   assert.doesNotMatch(runner, /allow-same-origin|allow-forms|allow-popups|https?:/);
   assert.deepEqual(manifest.sandbox.pages, ["runner.html"]);
+});
+
+test("both preview modes anchor fragment links to about:srcdoc and strip document base tags", async t => {
+  const viewer = source("viewer.js");
+  const preview = viewer.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  for (const policy of [manifest.content_security_policy.extension_pages, manifest.content_security_policy.sandbox, preview]) {
+    assert.match(policy, /(?:^|;\s*)base-uri about:(?:;|$)/);
+  }
+  assert.match(viewer, /postMessage\([^)]*<base href="about:srcdoc">/);
+  assert.match(viewer, /frame\.srcdoc\s*=\s*`[^`]*<base href="about:srcdoc">`/);
+
+  const removed = [];
+  const baseNodes = [{ remove() { removed.push("base-1"); } }, { remove() { removed.push("base-2"); } }];
+  globalThis.DOMParser = class {
+    parseFromString() {
+      return {
+        querySelectorAll: selector => selector === "base" ? baseNodes : [],
+        documentElement: { outerHTML: "<html><head></head><body></body></html>" }
+      };
+    }
+  };
+  t.after(() => { delete globalThis.DOMParser; });
+  const result = await prepare('<html><head><base href="https://example.org/"></head><body></body></html>');
+  assert.deepEqual(removed, ["base-1", "base-2"]);
+  assert.equal(result.html, "<html><head></head><body></body></html>");
 });
 
 test("asset paths stay inside the selected folder, including CSS paths", () => {
